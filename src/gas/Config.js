@@ -80,6 +80,12 @@ const TARGET_SITES = [
     url: 'https://www.comptia.org/ja-jp/about-us/news/press-releases/',
     // 全期間のプレスリリース（100件以上）が1ページに掲載されているため最新件数に制限
     maxItems: 30
+  },
+  {
+    id: 'cncf_announcements',
+    name: 'CLOUD NATIVE COMPUTING FOUNDATION - Announcements',
+    from: 'CLOUD NATIVE COMPUTING FOUNDATION - Announcements より',
+    url: 'https://www.cncf.io/announcements/'
   }
 ];
 
