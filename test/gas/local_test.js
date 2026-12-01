@@ -17,8 +17,8 @@ global.IpaScraper = IpaScraper;
 `);
 
 console.log('--- 0. Config TARGET_SITES Check ---');
-if (TARGET_SITES.length !== 10) {
-  throw new Error(`Expected 10 target sites in Config.js, got ${TARGET_SITES.length}`);
+if (TARGET_SITES.length !== 11) {
+  throw new Error(`Expected 11 target sites in Config.js, got ${TARGET_SITES.length}`);
 }
 
 console.log('--- 1. IPA Parser Test ---');
@@ -305,7 +305,32 @@ if (comptiaItems.length !== 2 ||
   throw new Error('CompTIA Press Releases parser failed');
 }
 
-console.log('\n--- 11. Slack Message Format Preview Test ---');
+console.log('\n--- 11. CNCF Announcements Parser Test ---');
+const cncfHtml = `
+<div class="post-archive__item">
+  <div class="post-archive__text-wrapper">
+    <span class="post-archive__title">
+      <a href="https://www.cncf.io/announcements/2026/11/12/sample-award/">
+        CNCF Recognizes Cloud Native Champions in 2026 Community Awards
+      </a>
+    </span>
+    <div class="post-archive__excerpt">Annual awards honor leaders, maintainers, and documentarians building open source infrastructure.</div>
+    <span class="post-archive__item_date">November 12, 2026</span>
+  </div>
+</div>
+`;
+const cncfSite = TARGET_SITES.find(s => s.id === 'cncf_announcements');
+const cncfItems = Scrapers.parseCncfAnnouncements(cncfHtml, cncfSite).map(it => ({ ...it, from: cncfSite.from }));
+console.log('CNCF Items:', cncfItems.length, '| First Date:', cncfItems[0]?.date);
+if (cncfItems.length !== 1 ||
+    cncfItems[0].from !== 'CLOUD NATIVE COMPUTING FOUNDATION - Announcements より' ||
+    cncfItems[0].date !== '2026年11月12日' ||
+    !cncfItems[0].description.includes('Annual awards honor leaders') ||
+    cncfItems[0].url !== 'https://www.cncf.io/announcements/2026/11/12/sample-award/') {
+  throw new Error('CNCF Announcements parser failed');
+}
+
+console.log('\n--- 12. Slack Message Format Preview Test ---');
 const sampleItem = awsItems[0];
 const lines = [
   sampleItem.from,

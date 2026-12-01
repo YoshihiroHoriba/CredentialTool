@@ -83,6 +83,9 @@ const Scrapers = {
         case 'comptia_press':
           items = this.parseCompTiaPressReleases(res.content, site);
           break;
+        case 'cncf_announcements':
+          items = this.parseCncfAnnouncements(res.content, site);
+          break;
         default:
           throw new Error(`未対応のサイトIDです: ${site.id}`);
       }
@@ -709,6 +712,81 @@ const Scrapers = {
     }
 
     return items;
+  },
+
+  /**
+   * 11. CLOUD NATIVE COMPUTING FOUNDATION - Announcements のパース
+   */
+  parseCncfAnnouncements(html, site) {
+    const items = [];
+    const seenUrls = new Set();
+
+    // 各記事のテキストブロック（<div class="post-archive__text-wrapper">...</div>）を抽出
+    // 画像リンク側との重複を避け、タイトル・抜粋・日付がまとまった領域のみを対象とする
+    const wrapperRegex = /<div[^>]*class=["'][^"']*post-archive__text-wrapper[^"']*["'][^>]*>([\s\S]*?)<\/div>\s*<\/div>/gi;
+    let match;
+
+    while ((match = wrapperRegex.exec(html)) !== null) {
+      const block = match[1];
+
+      // タイトルとURL
+      const titleMatch = /<span[^>]*class=["'][^"']*post-archive__title[^"']*["'][^>]*>[\s\S]*?<a\s+[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>[\s\S]*?<\/span>/i.exec(block);
+      if (!titleMatch) continue;
+
+      let link = titleMatch[1].trim();
+      if (link.startsWith('/')) {
+        link = 'https://www.cncf.io' + link;
+      }
+      const title = this._cleanText(titleMatch[2]);
+
+      if (!title || !link || seenUrls.has(link)) continue;
+      seenUrls.add(link);
+
+      // 説明文
+      let description = '';
+      const excerptMatch = /<div[^>]*class=["'][^"']*post-archive__excerpt[^"']*["'][^>]*>([\s\S]*?)<\/div>/i.exec(block);
+      if (excerptMatch) {
+        description = this._cleanText(excerptMatch[1]).slice(0, 250);
+      }
+
+      // 日付（例: "November 12, 2026" -> "2026年11月12日"）
+      let date = '';
+      const dateMatch = /<span[^>]*class=["'][^"']*post-archive__item_date[^"']*["'][^>]*>([\s\S]*?)<\/span>/i.exec(block);
+      if (dateMatch) {
+        date = this._formatEnglishDate(this._cleanText(dateMatch[1]));
+      }
+
+      items.push({
+        date: date,
+        title: title,
+        description: description,
+        url: link,
+        siteName: site.name
+      });
+    }
+
+    return items;
+  },
+
+  /**
+   * 英語表記の日付（例: "November 12, 2026"）を「YYYY年M月D日」形式に変換
+   * タイムゾーンによる日付ズレを防ぐため月名マップで直接パースする
+   * @private
+   */
+  _formatEnglishDate(rawDate) {
+    if (!rawDate) return '';
+    const months = {
+      january: 1, february: 2, march: 3, april: 4, may: 5, june: 6,
+      july: 7, august: 8, september: 9, october: 10, november: 11, december: 12
+    };
+    const match = /([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})/.exec(rawDate);
+    if (match) {
+      const monthNum = months[match[1].toLowerCase()];
+      if (monthNum) {
+        return `${parseInt(match[3], 10)}年${monthNum}月${parseInt(match[2], 10)}日`;
+      }
+    }
+    return rawDate;
   },
 
   /**
