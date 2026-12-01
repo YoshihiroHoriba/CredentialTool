@@ -86,6 +86,9 @@ const Scrapers = {
         case 'cncf_announcements':
           items = this.parseCncfAnnouncements(res.content, site);
           break;
+        case 'certify_news':
+          items = this.parseCertifyNews(res.content, site);
+          break;
         default:
           throw new Error(`未対応のサイトIDです: ${site.id}`);
       }
@@ -769,6 +772,60 @@ const Scrapers = {
   },
 
   /**
+   * 12. Cirtify（サーティファイ）お知らせ一覧のパース
+   */
+  parseCertifyNews(html, site) {
+    const items = [];
+    const seenUrls = new Set();
+
+    // 各お知らせブロック（<div class="c-news-listblock">...</div>）を抽出
+    const blockRegex = /<div[^>]*class=["'][^"']*c-news-listblock["'][^>]*>([\s\S]*?)<\/a>\s*<\/div>/gi;
+    let match;
+
+    while ((match = blockRegex.exec(html)) !== null) {
+      const block = match[1];
+
+      // URL
+      const urlMatch = /<a\s+[^>]*href=["']([^"']+)["']/i.exec(block);
+      if (!urlMatch) continue;
+      let link = urlMatch[1].trim();
+      if (link.startsWith('/')) {
+        link = 'https://www.sikaku.gr.jp' + link;
+      }
+
+      // カテゴリー（<div class="c-news-category">...</div>）
+      const catMatch = /<div[^>]*class=["'][^"']*c-news-category[^"']*["'][^>]*>([\s\S]*?)<\/div>/i.exec(block);
+      const category = catMatch ? this._cleanText(catMatch[1]) : '';
+      // 画像アイコンのみの要素等は空文字になるため、site.category と完全一致する場合のみ対象とする
+      if (site.category && category !== site.category) {
+        continue;
+      }
+
+      // 日付（例: "2026/12/01" -> "2026年12月1日"）
+      const dateMatch = /<div[^>]*class=["'][^"']*c-news-listblock__date[^"']*["'][^>]*>([\s\S]*?)<\/div>/i.exec(block);
+      const rawDate = dateMatch ? this._cleanText(dateMatch[1]) : '';
+      const date = this._formatDotDate(rawDate);
+
+      // タイトル
+      const titleMatch = /<div[^>]*class=["'][^"']*c-news-listblock__title[^"']*["'][^>]*>([\s\S]*?)<\/div>/i.exec(block);
+      const title = titleMatch ? this._cleanText(titleMatch[1]) : '';
+
+      if (!title || !link || seenUrls.has(link)) continue;
+      seenUrls.add(link);
+
+      items.push({
+        date: date,
+        title: title,
+        description: '', // 一覧ページには概要文がないため空文字
+        url: link,
+        siteName: site.name
+      });
+    }
+
+    return items;
+  },
+
+  /**
    * 英語表記の日付（例: "November 12, 2026"）を「YYYY年M月D日」形式に変換
    * タイムゾーンによる日付ズレを防ぐため月名マップで直接パースする
    * @private
@@ -823,12 +880,12 @@ const Scrapers = {
   },
 
   /**
-   * ドット区切りの日付（YYYY.MM.DD）を「YYYY年M月D日」形式に変換
+   * ドットまたはスラッシュ区切りの日付（YYYY.MM.DD / YYYY/MM/DD）を「YYYY年M月D日」形式に変換
    * @private
    */
   _formatDotDate(rawDate) {
     if (!rawDate) return '';
-    const match = /(\d{4})\.(\d{1,2})\.(\d{1,2})/.exec(rawDate);
+    const match = /(\d{4})[./](\d{1,2})[./](\d{1,2})/.exec(rawDate);
     if (match) {
       return `${parseInt(match[1], 10)}年${parseInt(match[2], 10)}月${parseInt(match[3], 10)}日`;
     }
