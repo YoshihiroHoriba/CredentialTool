@@ -28,7 +28,9 @@ const TARGET_SITES = [
     id: 'aws_coming_soon',
     name: '近日公開の AWS 認定（AWS Certification Coming Soon）',
     from: '近日公開の AWS 認定より',
-    url: 'https://aws.amazon.com/jp/certification/coming-soon/'
+    url: 'https://aws.amazon.com/jp/certification/coming-soon/',
+    // ページ内の一般見出しを除外し、試験・認定関連の見出しのみを対象とする
+    titleFilter: (title) => title.includes('試験') || title.includes('認定') || title.includes('AWS Certified')
   },
   {
     id: 'gcp_blog',

@@ -114,6 +114,9 @@ const Scrapers = {
 
   /**
    * 1. IPA（情報処理推進機構）のパース
+   * @param {string} html HTML文字列
+   * @param {Object} site サイト設定
+   * @return {Array<Object>}
    */
   parseIpa(html, site) {
     const items = [];
@@ -125,10 +128,7 @@ const Scrapers = {
 
       // URL
       const urlMatch = /<a\s+[^>]*href=["']([^"']+)["']/i.exec(match[0]);
-      let link = urlMatch ? urlMatch[1].trim() : '';
-      if (link.startsWith('/')) {
-        link = 'https://www.ipa.go.jp' + link;
-      }
+      const link = this._resolveUrl(urlMatch ? urlMatch[1] : '', site.url);
 
       // カテゴリ
       const catMatch = /<li[^>]*class=["'][^"']*news-list__label[^"']*["'][^>]*>([\s\S]*?)<\/li>/i.exec(itemBlock);
@@ -163,6 +163,9 @@ const Scrapers = {
 
   /**
    * 2. AWS Training and Certification ブログ（日本語）のパース
+   * @param {string} html HTML文字列
+   * @param {Object} site サイト設定
+   * @return {Array<Object>}
    */
   parseAwsBlog(html, site) {
     const items = [];
@@ -176,15 +179,12 @@ const Scrapers = {
       let link = '';
       const urlMatch = /<a\s+[^>]*?(?:property=["']url["'][^>]*?href=["']([^"']+)["']|href=["']([^"']+)["'][^>]*?property=["']url["']|href=["']([^"']+)["'][^>]*?rel=["']bookmark["'])/i.exec(block);
       if (urlMatch) {
-        link = (urlMatch[1] || urlMatch[2] || urlMatch[3] || '').trim();
+        link = urlMatch[1] || urlMatch[2] || urlMatch[3] || '';
       } else {
         const fallbackMatch = /<h2[^>]*>[\s\S]*?<a[^>]+href=["']([^"']+)["']/i.exec(block);
-        if (fallbackMatch) link = fallbackMatch[1].trim();
+        if (fallbackMatch) link = fallbackMatch[1];
       }
-
-      if (link.startsWith('/')) {
-        link = 'https://aws.amazon.com' + link;
-      }
+      link = this._resolveUrl(link, site.url);
 
       // タイトル
       let title = '';
@@ -260,6 +260,9 @@ const Scrapers = {
 
   /**
    * 3. 近日公開の AWS 認定（AWS Certification Coming Soon）のパース
+   * @param {string} html HTML文字列
+   * @param {Object} site サイト設定
+   * @return {Array<Object>}
    */
   parseAwsComingSoon(html, site) {
     const items = [];
@@ -268,31 +271,30 @@ const Scrapers = {
 
     while ((match = sectionRegex.exec(html)) !== null) {
       const heading = this._cleanText(match[1]);
+      if (!heading) continue;
       const body = match[2];
 
-      if (heading.includes('試験') || heading.includes('認定') || heading.includes('AWS Certified')) {
-        let date = '';
-        const dateMatch = /(\d{4}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日)/.exec(this._cleanText(body));
-        if (dateMatch) {
-          date = dateMatch[1];
-        }
-
-        let description = '';
-        const pMatch = /<p[^>]*>([\s\S]*?)<\/p>/i.exec(body);
-        if (pMatch) {
-          description = this._cleanText(pMatch[1]).slice(0, 250);
-        } else {
-          description = this._cleanText(body).slice(0, 250);
-        }
-
-        items.push({
-          date: date || '近日公開',
-          title: heading,
-          description: description,
-          url: site.url,
-          siteName: site.name
-        });
+      let date = '';
+      const dateMatch = /(\d{4}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日)/.exec(this._cleanText(body));
+      if (dateMatch) {
+        date = dateMatch[1];
       }
+
+      let description = '';
+      const pMatch = /<p[^>]*>([\s\S]*?)<\/p>/i.exec(body);
+      if (pMatch) {
+        description = this._cleanText(pMatch[1]).slice(0, 250);
+      } else {
+        description = this._cleanText(body).slice(0, 250);
+      }
+
+      items.push({
+        date: date || '近日公開',
+        title: heading,
+        description: description,
+        url: site.url,
+        siteName: site.name
+      });
     }
 
     return items;
@@ -344,11 +346,7 @@ const Scrapers = {
       const idx = html.indexOf(link);
       if (idx !== -1) {
         const contextStr = html.slice(Math.max(0, idx - 400), Math.min(html.length, idx + 400));
-        const timeMatch = /\[(\d{10})\]/.exec(contextStr);
-        if (timeMatch) {
-          const timestampSec = parseInt(timeMatch[1], 10);
-          date = this._formatDateJa(new Date(timestampSec * 1000));
-        }
+        date = this._extractUnixTimestampDate(contextStr);
       }
 
       items.push({
@@ -393,12 +391,7 @@ const Scrapers = {
           title = slug;
         }
 
-        let date = '';
-        const timeMatch = /\[(\d{10})\]/.exec(contextStr);
-        if (timeMatch) {
-          const timestampSec = parseInt(timeMatch[1], 10);
-          date = this._formatDateJa(new Date(timestampSec * 1000));
-        }
+        const date = this._extractUnixTimestampDate(contextStr);
 
         let description = '';
         const descMatch = /"([^"\\]{20,150})"/g;
@@ -426,10 +419,12 @@ const Scrapers = {
 
   /**
    * 5. The Skills Hub Blog（Microsoft Community Hub）のパース
+   * @param {string} html HTML文字列
+   * @param {Object} site サイト設定
+   * @return {Array<Object>}
    */
   parseMsSkillsHub(html, site) {
     const items = [];
-    const baseHost = 'https://techcommunity.microsoft.com';
 
     const nextDataMatch = /<script id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i.exec(html);
     if (nextDataMatch) {
@@ -439,40 +434,37 @@ const Scrapers = {
 
         for (const key in apollo) {
           const obj = apollo[key];
-          if (obj && obj.__typename === 'BlogTopicMessage' && obj.subject) {
-            const title = this._cleanText(obj.subject);
-            let date = '';
-            if (obj.postTime) {
-              date = this._formatDateJa(new Date(obj.postTime));
-            }
+          if (!obj || obj.__typename !== 'BlogTopicMessage' || !obj.subject) continue;
 
-            let description = '';
-            for (const prop in obj) {
-              if (prop.startsWith('teaser') || prop.startsWith('introduction') || prop.startsWith('body')) {
-                if (typeof obj[prop] === 'string' && obj[prop].length > 10) {
-                  description = this._cleanText(obj[prop]).slice(0, 250);
-                  break;
-                }
+          const title = this._cleanText(obj.subject);
+          const date = obj.postTime ? this._formatDateJa(new Date(obj.postTime)) : '';
+
+          let description = '';
+          for (const prop in obj) {
+            if (prop.startsWith('teaser') || prop.startsWith('introduction') || prop.startsWith('body')) {
+              if (typeof obj[prop] === 'string' && obj[prop].length > 10) {
+                description = this._cleanText(obj[prop]).slice(0, 250);
+                break;
               }
             }
-
-            const idNum = obj.uid || (obj.id ? obj.id.replace('message:', '') : '');
-            let link = `${baseHost}/category/skills-hub/blog/skills-hub-blog`;
-            if (idNum) {
-              const linkMatch = new RegExp(`href=["']([^"']*${idNum}[^"']*)["']`, 'i').exec(html);
-              if (linkMatch) {
-                link = linkMatch[1].startsWith('http') ? linkMatch[1] : baseHost + linkMatch[1];
-              }
-            }
-
-            items.push({
-              date: date,
-              title: title,
-              description: description,
-              url: link,
-              siteName: site.name
-            });
           }
+
+          const idNum = obj.uid || (obj.id ? obj.id.replace('message:', '') : '');
+          let link = site.url;
+          if (idNum) {
+            const linkMatch = new RegExp(`href=["']([^"']*${idNum}[^"']*)["']`, 'i').exec(html);
+            if (linkMatch) {
+              link = this._resolveUrl(linkMatch[1], site.url);
+            }
+          }
+
+          items.push({
+            date: date,
+            title: title,
+            description: description,
+            url: link,
+            siteName: site.name
+          });
         }
 
         if (items.length > 0) {
@@ -488,9 +480,8 @@ const Scrapers = {
     const seenLinks = new Set();
 
     while ((match = linkRegex.exec(html)) !== null) {
-      const linkPath = match[1];
       const linkText = this._cleanText(match[2]);
-      const fullUrl = baseHost + linkPath;
+      const fullUrl = this._resolveUrl(match[1], site.url);
 
       if (!linkText || linkText.length < 5 || seenLinks.has(fullUrl)) continue;
       seenLinks.add(fullUrl);
@@ -596,13 +587,12 @@ const Scrapers = {
       const linkMatch = /<a\s+[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/i.exec(block);
       if (!linkMatch) continue;
 
-      let link = linkMatch[1].trim();
-      if (link.startsWith('/')) {
-        link = 'https://linuc.org' + link;
-      }
+      const rawHref = linkMatch[1].trim();
+      if (!rawHref || rawHref === '#') continue;
+      const link = this._resolveUrl(rawHref, site.url);
       const title = this._cleanText(linkMatch[2]);
 
-      if (!title || !link || link === '#') continue;
+      if (!title || !link) continue;
 
       items.push({
         date: date,
@@ -634,10 +624,7 @@ const Scrapers = {
       const h3Match = /<h3[^>]*>[\s\S]*?<a\s+[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>[\s\S]*?<\/h3>/i.exec(block);
       if (!h3Match) continue;
 
-      let link = h3Match[1].trim();
-      if (link.startsWith('/')) {
-        link = 'https://www.lpi.org' + link;
-      }
+      const link = this._resolveUrl(h3Match[1], site.url);
       const title = this._cleanText(h3Match[2]);
 
       if (!title || !link || seenUrls.has(link)) continue;
@@ -692,10 +679,7 @@ const Scrapers = {
     while ((match = itemRegex.exec(targetHtml)) !== null) {
       if (items.length >= maxItems) break;
 
-      let link = match[1].trim();
-      if (link.startsWith('/')) {
-        link = 'https://www.comptia.org' + link;
-      }
+      const link = this._resolveUrl(match[1], site.url);
       const title = this._cleanText(match[2]);
       const dateText = match[3] ? this._cleanText(match[3]) : '';
       // 日付文字列でない段落を誤って日付として扱わないよう年月日形式のみを採用
@@ -736,10 +720,7 @@ const Scrapers = {
       const titleMatch = /<span[^>]*class=["'][^"']*post-archive__title[^"']*["'][^>]*>[\s\S]*?<a\s+[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>[\s\S]*?<\/span>/i.exec(block);
       if (!titleMatch) continue;
 
-      let link = titleMatch[1].trim();
-      if (link.startsWith('/')) {
-        link = 'https://www.cncf.io' + link;
-      }
+      const link = this._resolveUrl(titleMatch[1], site.url);
       const title = this._cleanText(titleMatch[2]);
 
       if (!title || !link || seenUrls.has(link)) continue;
@@ -788,10 +769,7 @@ const Scrapers = {
       // URL
       const urlMatch = /<a\s+[^>]*href=["']([^"']+)["']/i.exec(block);
       if (!urlMatch) continue;
-      let link = urlMatch[1].trim();
-      if (link.startsWith('/')) {
-        link = 'https://www.sikaku.gr.jp' + link;
-      }
+      const link = this._resolveUrl(urlMatch[1], site.url);
 
       // カテゴリー（<div class="c-news-category">...</div>）
       const catMatch = /<div[^>]*class=["'][^"']*c-news-category[^"']*["'][^>]*>([\s\S]*?)<\/div>/i.exec(block);
@@ -823,6 +801,42 @@ const Scrapers = {
     }
 
     return items;
+  },
+
+  /**
+   * 相対URL（/path 等）をサイト設定のベースURLを使って絶対URLへ解決する
+   * 各パーサーにサイト固有のホスト名をハードコードしないための共通ヘルパー
+   * @private
+   * @param {string} link 抽出されたリンク文字列
+   * @param {string} [baseUrl] サイト設定のURL
+   * @return {string}
+   */
+  _resolveUrl(link, baseUrl) {
+    const trimmed = (link || '').trim();
+    if (!trimmed) return '';
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    if (trimmed.startsWith('/') && baseUrl) {
+      const originMatch = /^(https?:\/\/[^/]+)/i.exec(baseUrl);
+      if (originMatch) {
+        return originMatch[1] + trimmed;
+      }
+    }
+    return trimmed;
+  },
+
+  /**
+   * テキスト内の10桁Unixタイムスタンプ（[1700000000]形式）から日本語日付を抽出する
+   * @private
+   * @param {string} text 検索対象テキスト
+   * @return {string}
+   */
+  _extractUnixTimestampDate(text) {
+    const timeMatch = /\[(\d{10})\]/.exec(text || '');
+    if (!timeMatch) return '';
+    const timestampSec = parseInt(timeMatch[1], 10);
+    return this._formatDateJa(new Date(timestampSec * 1000));
   },
 
   /**

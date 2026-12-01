@@ -1,4 +1,7 @@
-// Node.js環境でのScrapersパース・フィルタ検証スクリプト
+/**
+ * @file local_test.js
+ * @description Node.js環境でのConfig・Scrapers・IpaScraperパース・フィルタ検証スクリプト
+ */
 const fs = require('fs');
 const path = require('path');
 
@@ -35,12 +38,7 @@ const ipaHtml = `
   </li>
 </ul>
 `;
-const ipaSite = {
-  id: 'ipa',
-  name: 'IPA 独立行政法人情報処理推進機構',
-  from: 'IPA(情報処理推進機構)の最新情報より',
-  category: '試験情報'
-};
+const ipaSite = TARGET_SITES.find(s => s.id === 'ipa');
 const ipaItems = Scrapers.parseIpa(ipaHtml, ipaSite).map(it => ({ ...it, from: ipaSite.from }));
 console.log('IPA Items:', ipaItems.length);
 if (ipaItems.length !== 1 || ipaItems[0].from !== 'IPA(情報処理推進機構)の最新情報より') {
@@ -67,12 +65,7 @@ const awsHtml = `
   <p>一般的な記事です。</p>
 </article>
 `;
-const awsSite = {
-  id: 'aws_blog',
-  name: 'AWS Training and Certification ブログ（日本語）',
-  from: 'AWS Training and Certification ブログ（日本語）より',
-  titleFilter: (title) => title.includes('AWS 認定') || title.includes('AWS Certified')
-};
+const awsSite = TARGET_SITES.find(s => s.id === 'aws_blog');
 let awsItems = Scrapers.parseAwsBlog(awsHtml, awsSite);
 if (awsSite.titleFilter) {
   awsItems = awsItems.filter(it => awsSite.titleFilter(it.title));
@@ -88,14 +81,15 @@ console.log('--- 3. AWS Coming Soon Parser Test ---');
 const awsSoonHtml = `
 <h2>試験の更新: AWS Certified CloudOps Engineer - Associate</h2>
 <p>2025 年 9 月 9 日: 試験の登録が開始されます。</p>
+<h2>関係のない見出し</h2>
+<p>これは除外されるべきセクションです。</p>
 `;
-const awsSoonSite = {
-  id: 'aws_coming_soon',
-  name: '近日公開の AWS 認定（AWS Certification Coming Soon）',
-  from: '近日公開の AWS 認定より',
-  url: 'https://aws.amazon.com/jp/certification/coming-soon/'
-};
-const awsSoonItems = Scrapers.parseAwsComingSoon(awsSoonHtml, awsSoonSite).map(it => ({ ...it, from: awsSoonSite.from }));
+const awsSoonSite = TARGET_SITES.find(s => s.id === 'aws_coming_soon');
+let awsSoonItems = Scrapers.parseAwsComingSoon(awsSoonHtml, awsSoonSite);
+if (awsSoonSite.titleFilter) {
+  awsSoonItems = awsSoonItems.filter(it => awsSoonSite.titleFilter(it.title));
+}
+awsSoonItems = awsSoonItems.map(it => ({ ...it, from: awsSoonSite.from }));
 console.log('AWS Coming Soon Items:', awsSoonItems.length);
 if (awsSoonItems.length !== 1 || awsSoonItems[0].from !== '近日公開の AWS 認定より' || !awsSoonItems[0].description) {
   throw new Error('AWS Coming Soon parser failed');
