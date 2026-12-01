@@ -36,6 +36,8 @@
   - fromを「Learn with Cisco - Cisco Blogsより」とする
 - [CompTIA プレスリリース（日本語公式）](https://www.comptia.org/ja-jp/about-us/news/press-releases/)
   - fromを「CompTIA プレスリリース（日本語公式）より」とする
+- [CLOUD NATIVE COMPUTING FOUNDATION - Announcements](https://www.cncf.io/announcements/)
+  - fromを「CLOUD NATIVE COMPUTING FOUNDATION - Announcements より」とする
 
 ## 投稿先
 
