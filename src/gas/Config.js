@@ -86,6 +86,13 @@ const TARGET_SITES = [
     name: 'CLOUD NATIVE COMPUTING FOUNDATION - Announcements',
     from: 'CLOUD NATIVE COMPUTING FOUNDATION - Announcements より',
     url: 'https://www.cncf.io/announcements/'
+  },
+  {
+    id: 'certify_news',
+    name: 'Cirtify お知らせ一覧',
+    from: 'Cirtify お知らせ一覧より',
+    url: 'https://www.sikaku.gr.jp/sys/post?category%5B0%5D=1&category%5B1%5D=3',
+    category: '情報処理'
   }
 ];
 

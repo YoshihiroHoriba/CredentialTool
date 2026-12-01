@@ -17,8 +17,8 @@ global.IpaScraper = IpaScraper;
 `);
 
 console.log('--- 0. Config TARGET_SITES Check ---');
-if (TARGET_SITES.length !== 11) {
-  throw new Error(`Expected 11 target sites in Config.js, got ${TARGET_SITES.length}`);
+if (TARGET_SITES.length !== 12) {
+  throw new Error(`Expected 12 target sites in Config.js, got ${TARGET_SITES.length}`);
 }
 
 console.log('--- 1. IPA Parser Test ---');
@@ -330,7 +330,40 @@ if (cncfItems.length !== 1 ||
   throw new Error('CNCF Announcements parser failed');
 }
 
-console.log('\n--- 12. Slack Message Format Preview Test ---');
+console.log('\n--- 12. Cirtify News Parser Test ---');
+const certifyHtml = `
+<div class="p-news-list">
+  <div class="c-news-listblock">
+    <a href="https://www.sikaku.gr.jp/sys/post/880?category=3">
+      <div class="c-news-listblock__inner">
+        <div class="c-news-category"><span class="u-cat1"><img src="/common/img/icon_43.png" alt=""></span></div>
+        <div class="c-news-listblock__date">2026/12/01</div>
+        <div class="c-news-listblock__title">社内行事に伴う休業時間帯のお知らせ</div>
+      </div>
+    </a>
+  </div>
+  <div class="c-news-listblock">
+    <a href="/sys/post/878?category=3">
+      <div class="c-news-listblock__inner">
+        <div class="c-news-category"><span class="u-cat2">情報処理</span></div>
+        <div class="c-news-listblock__date">2026/11/30</div>
+        <div class="c-news-listblock__title">「C#プログラミング能力認定試験」の第1回公開試験を2027年6月に開催します。</div>
+      </div>
+    </a>
+  </div>
+</div>
+`;
+const certifySite = TARGET_SITES.find(s => s.id === 'certify_news');
+const certifyItems = Scrapers.parseCertifyNews(certifyHtml, certifySite).map(it => ({ ...it, from: certifySite.from }));
+console.log('Cirtify Items:', certifyItems.length, '| First Date:', certifyItems[0]?.date);
+if (certifyItems.length !== 1 ||
+    certifyItems[0].from !== 'Cirtify お知らせ一覧より' ||
+    certifyItems[0].date !== '2026年11月30日' ||
+    certifyItems[0].url !== 'https://www.sikaku.gr.jp/sys/post/878?category=3') {
+  throw new Error('Cirtify News parser failed');
+}
+
+console.log('\n--- 13. Slack Message Format Preview Test ---');
 const sampleItem = awsItems[0];
 const lines = [
   sampleItem.from,
