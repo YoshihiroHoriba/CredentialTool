@@ -13,7 +13,7 @@
 
 ## 情報取得元
 
-- IPA独立行政法人情報処理推進機構の[新着情報](https://www.ipa.go.jp/news/index.html?=exam)
+- [IPA独立行政法人情報処理推進機構の新着情報](https://www.ipa.go.jp/news/index.html?=exam)
   - fromを「IPA(情報処理推進機構)の最新情報より」とする
 - [AWS Training and Certification ブログ（日本語）](https://aws.amazon.com/jp/blogs/news/category/aws-training-and-certification/)
   - fromを「AWS Training and Certification ブログ（日本語）より」とする
@@ -38,6 +38,9 @@
   - fromを「CompTIA プレスリリース（日本語公式）より」とする
 - [CLOUD NATIVE COMPUTING FOUNDATION - Announcements](https://www.cncf.io/announcements/)
   - fromを「CLOUD NATIVE COMPUTING FOUNDATION - Announcements より」とする
+- [Cirtify お知らせ一覧](https://www.sikaku.gr.jp/sys/post?category%5B0%5D=1&category%5B1%5D=3)
+  - fromを「Cirtify お知らせ一覧より」とする
+  - カテゴリーが情報処理となっているニュースのみSlackに投稿する
 
 ## 投稿先
 
