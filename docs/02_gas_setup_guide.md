@@ -58,6 +58,24 @@
 | `SLACK_WEBHOOK_URL_NOTIFY` | 周知通知用のIncoming Webhook URL | `#all-資格情報変更通知` チャンネル |
 | `SLACK_WEBHOOK_URL_ERROR` | エラー発生時の通知用Incoming Webhook URL | `CWC_堀場義弘` DM宛て |
 
+### UIから設定・変更が反映されない場合（スクリプトから直接書き換える方法）
+
+「プロジェクトの設定」画面で保存しても画面遷移後に元の値へ戻ってしまう場合は、`PropertiesService` を使ってコードから直接書き換えます。
+
+1. GASエディタの任意のファイル（例：`Main.gs` の末尾）に以下を一時的に貼り付けて保存（`Ctrl+S`）します。
+   ```javascript
+   function updateNotifyWebhookUrl() {
+     const newUrl = 'ここに新しいWebhook URLを貼り付け';
+     PropertiesService.getScriptProperties().setProperty('SLACK_WEBHOOK_URL_NOTIFY', newUrl);
+     console.log('更新後のURL:', CONFIG.getNotifyWebhookUrl());
+   }
+   ```
+   ※ エラー通知用を変更する場合は、キー名を `'SLACK_WEBHOOK_URL_ERROR'` に変更してください。
+2. エディタ上部の関数選択プルダウンから `updateNotifyWebhookUrl` を選択し、**「実行」** をクリックします。
+3. 実行ログに更新後のURLが出力されたことを確認します。
+4. **セキュリティのため、手順 1 で追加した `updateNotifyWebhookUrl` 関数（特に Webhook URL 文字列）をコードから削除して保存（`Ctrl+S`）します。**
+5. 「プロジェクトの設定」画面を開き（または再読み込みし）、値が更新されていることを確認します。
+
 ---
 
 ## 5. 投稿フォーマットと動作確認
