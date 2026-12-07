@@ -149,7 +149,8 @@ function checkConfiguration() {
   console.log('エラー通知用Webhook (SLACK_WEBHOOK_URL_ERROR):', errorUrl ? '設定済み' : '未設定 ⚠️');
   console.log('対象サイト数:', CONFIG.TARGET_SITES.length);
   CONFIG.TARGET_SITES.forEach((s, i) => {
-    console.log(`  [${i + 1}] ${s.name}: ${s.url}`);
+    const siteKeyCount = StateService.getPostedKeys(s.id).length;
+    console.log(`  [${i + 1}] ${s.name} (既投稿保持: ${siteKeyCount} 件): ${s.url}`);
   });
-  console.log('連携済みキー保持数:', StateService.getPostedKeys().length);
+  console.log('連携済みキー合計保持数:', StateService.getPostedKeys().length);
 }

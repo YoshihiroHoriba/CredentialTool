@@ -102,9 +102,9 @@ const CONFIG = {
   // 情報取得元サイト一覧
   TARGET_SITES: TARGET_SITES,
 
-  // 未連携チェックで保持する過去の投稿済みキーの最大保持件数
-  // GAS ScriptProperties の容量制限（1プロパティ9KB / 全体500KB）を超過しないよう上限を設けています
-  MAX_HISTORY_COUNT: 500,
+  // 1サイトあたりの過去の投稿済みキーの最大保持件数
+  // サイトごとにプロパティを分割しつつ、GAS ScriptProperties の1プロパティ9KB制限を超過しないよう上限を設けています
+  MAX_HISTORY_COUNT: 50,
 
   /**
    * スクリプトプロパティから設定値を取得

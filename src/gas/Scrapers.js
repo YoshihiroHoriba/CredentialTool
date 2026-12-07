@@ -98,9 +98,10 @@ const Scrapers = {
         items = items.filter(item => site.titleFilter(item.title));
       }
 
-      // 4. from属性の付与
+      // 4. siteIdとfrom属性の付与（StateServiceでサイト別の投稿済み管理を行うためsiteIdを保持する）
       return items.map(item => ({
         ...item,
+        siteId: site.id,
         from: site.from || `${site.name}より`
       }));
 
