@@ -37,6 +37,37 @@ const StateService = {
   },
 
   /**
+   * 記事の日付が投稿対象期間（MAX_ARTICLE_AGE_DAYS）より古いか判定する
+   * スクリプトプロパティに履歴がない場合でも古い記事を大量投稿しないためのガード。
+   * なお、LPI公式ブログや「近日公開」など日付が取得できない記事は除外せず、
+   * スクリプトプロパティ側の重複チェックに委ねる。
+   *
+   * @param {Object} item ニュースアイテム { date }
+   * @param {Date} [baseDate] 判定基準日（テスト用に省略時は現在日時を使用）
+   * @return {boolean} true: 古すぎるため投稿対象外, false: 投稿対象
+   */
+  isTooOldArticle(item, baseDate = new Date()) {
+    if (!item || !item.date) return false;
+
+    const articleDate = this._parseArticleDate(item.date);
+    if (!articleDate) {
+      // 日付が「近日公開」等の非日付文字列の場合は除外しない
+      return false;
+    }
+
+    const maxAgeDays = (typeof CONFIG !== 'undefined' && typeof CONFIG.MAX_ARTICLE_AGE_DAYS === 'number')
+      ? CONFIG.MAX_ARTICLE_AGE_DAYS
+      : 7;
+
+    // 時刻差による1日のズレを防ぐため、年月日（00:00:00）同士で経過日数を算出する
+    const baseMidnight = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
+    const articleMidnight = new Date(articleDate.getFullYear(), articleDate.getMonth(), articleDate.getDate());
+    const diffDays = Math.floor((baseMidnight.getTime() - articleMidnight.getTime()) / (24 * 60 * 60 * 1000));
+
+    return diffDays > maxAgeDays;
+  },
+
+  /**
    * すでにSlackへ投稿済みのアイテムか判定
    * @param {Object|string} itemOrUrl ニュースアイテムまたはURL
    * @param {string} [siteId] サイトID（省略時は itemOrUrl.siteId を参照）
@@ -210,5 +241,27 @@ const StateService = {
    */
   _getUtf8ByteLength(str) {
     return unescape(encodeURIComponent(str)).length;
+  },
+
+  /**
+   * 記事の日付文字列（YYYY年M月D日 等）をDateオブジェクトへ変換する
+   * @private
+   * @param {string} dateStr 日付文字列
+   * @return {Date|null} パースできない場合はnull
+   */
+  _parseArticleDate(dateStr) {
+    if (!dateStr) return null;
+    const match = /(\d{4})\s*[年./-]\s*(\d{1,2})\s*[月./-]\s*(\d{1,2})\s*日?/.exec(dateStr);
+    if (!match) return null;
+
+    const year = parseInt(match[1], 10);
+    const month = parseInt(match[2], 10) - 1;
+    const day = parseInt(match[3], 10);
+    const parsed = new Date(year, month, day);
+
+    if (parsed.getFullYear() !== year || parsed.getMonth() !== month || parsed.getDate() !== day) {
+      return null;
+    }
+    return parsed;
   }
 };

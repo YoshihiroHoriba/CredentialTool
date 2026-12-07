@@ -22,8 +22,11 @@ function executeDailyCredentialCheck() {
       const items = Scrapers.scrapeSite(site);
       console.log(`-> 取得成功: ${items.length} 件`);
 
-      // 未連携情報の抽出
+      // 未連携かつ投稿対象期間内（直近7日以内、または日付不明）の情報を抽出
       for (const item of items) {
+        if (StateService.isTooOldArticle(item)) {
+          continue;
+        }
         if (!StateService.isAlreadyPosted(item)) {
           unpostedItems.push(item);
         }

@@ -427,4 +427,24 @@ if (mockStore['POSTED_NEWS_KEYS_aws_blog'] !== undefined || mockStore['POSTED_NE
 }
 console.log('StateService site-split, legacy compatibility, and reset tests passed!');
 
+console.log('\n--- 15. Old Article Filter (MAX_ARTICLE_AGE_DAYS = 7) Test ---');
+const baseDate = new Date(2026, 11, 7); // 2026年12月7日
+if (StateService.isTooOldArticle({ date: '2026年12月7日' }, baseDate)) {
+  throw new Error('Today article should not be treated as too old');
+}
+if (StateService.isTooOldArticle({ date: '2026年11月30日' }, baseDate)) {
+  throw new Error('7 days old article should still be allowed');
+}
+if (!StateService.isTooOldArticle({ date: '2026年11月29日' }, baseDate)) {
+  throw new Error('8 days old article should be excluded as too old');
+}
+if (StateService.isTooOldArticle({ date: '' }, baseDate) ||
+    StateService.isTooOldArticle({ date: '近日公開' }, baseDate)) {
+  throw new Error('Unknown-date article should not be excluded');
+}
+if (StateService.isTooOldArticle({ date: '2026年12月10日' }, baseDate)) {
+  throw new Error('Future-date article should not be excluded');
+}
+console.log('Old article filter tests passed!');
+
 console.log('\nAll Scraper, Date format, Filter, StateService, and Slack format tests passed successfully!');
