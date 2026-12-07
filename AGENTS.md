@@ -43,7 +43,7 @@
 
 4. **Slack通知・連携済み状態（StateService）の更新確認**
    - `Main.js` の `executeDailyCredentialCheck()` を実行し、未連携の新着情報が指定の引用スタイル（`from`、`> *タイトル*`、`> 日付`、`> 説明`、`> 詳細は<URL|こちら>`）で周知用チャンネルへ投稿されること
-   - 投稿後にスクリプトプロパティ `POSTED_NEWS_KEYS`（`StateService`）が更新され、連続再実行時に同一記事が重複投稿されないこと
+   - 投稿後にサイト別のスクリプトプロパティ `POSTED_NEWS_KEYS_<siteId>`（`StateService`）が更新され、連続再実行時に同一記事が重複投稿されないこと
   
 ## コーディング
 

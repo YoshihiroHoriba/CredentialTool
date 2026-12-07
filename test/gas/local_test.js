@@ -8,15 +8,18 @@ const path = require('path');
 const configCode = fs.readFileSync(path.join(__dirname, '../../src/gas/Config.js'), 'utf8');
 const scrapersCode = fs.readFileSync(path.join(__dirname, '../../src/gas/Scrapers.js'), 'utf8');
 const ipaScraperCode = fs.readFileSync(path.join(__dirname, '../../src/gas/IpaScraper.js'), 'utf8');
+const stateServiceCode = fs.readFileSync(path.join(__dirname, '../../src/gas/StateService.js'), 'utf8');
 
 eval(`
 ${configCode}
 ${scrapersCode}
 ${ipaScraperCode}
+${stateServiceCode}
 global.TARGET_SITES = TARGET_SITES;
 global.CONFIG = CONFIG;
 global.Scrapers = Scrapers;
 global.IpaScraper = IpaScraper;
+global.StateService = StateService;
 `);
 
 console.log('--- 0. Config TARGET_SITES Check ---');
@@ -379,4 +382,49 @@ if (!previewText.includes('> *AWS 認定資格に関するアップデート*') 
   throw new Error('Slack message format verification failed');
 }
 
-console.log('\nAll Scraper, Date format, Filter, and Slack format tests passed successfully!');
+console.log('\n--- 14. StateService Site-Split Storage Test ---');
+// GAS PropertiesService のインメモリモック
+const mockStore = {};
+global.PropertiesService = {
+  getScriptProperties: () => ({
+    getProperty: (k) => (k in mockStore ? mockStore[k] : null),
+    setProperty: (k, v) => { mockStore[k] = String(v); },
+    deleteProperty: (k) => { delete mockStore[k]; }
+  })
+};
+
+// 14-1. サイトごとに別々のプロパティへ保存されること
+const stateTestItems = [
+  { siteId: 'ipa', url: 'https://www.ipa.go.jp/news/1.html', title: 'IPAニュース1' },
+  { siteId: 'aws_blog', url: 'https://aws.amazon.com/jp/blogs/1/', title: 'AWSブログ1' }
+];
+StateService.markMultipleAsPosted(stateTestItems);
+
+if (!mockStore['POSTED_NEWS_KEYS_ipa'] || !mockStore['POSTED_NEWS_KEYS_aws_blog']) {
+  throw new Error('StateService did not split keys per siteId');
+}
+if (!StateService.isAlreadyPosted(stateTestItems[0]) || !StateService.isAlreadyPosted(stateTestItems[1])) {
+  throw new Error('StateService.isAlreadyPosted failed for site-split items');
+}
+if (StateService.isAlreadyPosted({ siteId: 'gcp_blog', url: 'https://www.ipa.go.jp/news/1.html', title: 'IPAニュース1' })) {
+  throw new Error('StateService should isolate posted state per siteId');
+}
+
+// 14-2. 旧統合プロパティ（POSTED_NEWS_KEYS）との後方互換チェック
+mockStore['POSTED_NEWS_KEYS'] = JSON.stringify(['https://cloud.google.com/blog/old::旧GCP記事']);
+if (!StateService.isAlreadyPosted({ siteId: 'gcp_blog', url: 'https://cloud.google.com/blog/old', title: '旧GCP記事' })) {
+  throw new Error('StateService legacy POSTED_NEWS_KEYS compatibility check failed');
+}
+
+// 14-3. サイト指定リセット・全体リセットの確認
+StateService.resetPostedKeys('ipa');
+if (mockStore['POSTED_NEWS_KEYS_ipa'] !== undefined || mockStore['POSTED_NEWS_KEYS_aws_blog'] === undefined) {
+  throw new Error('StateService site-specific reset failed');
+}
+StateService.resetPostedKeys();
+if (mockStore['POSTED_NEWS_KEYS_aws_blog'] !== undefined || mockStore['POSTED_NEWS_KEYS'] !== undefined) {
+  throw new Error('StateService full reset failed');
+}
+console.log('StateService site-split, legacy compatibility, and reset tests passed!');
+
+console.log('\nAll Scraper, Date format, Filter, StateService, and Slack format tests passed successfully!');
