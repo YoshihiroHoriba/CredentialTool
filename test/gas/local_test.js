@@ -47,9 +47,11 @@ console.log('IPA Items:', ipaItems.length);
 if (ipaItems.length !== 1 || ipaItems[0].from !== 'IPA(情報処理推進機構)の最新情報より') {
   throw new Error('IPA parser failed');
 }
-// 後方互換ラッパー IpaScraper.parseHtml の動作も検証
+// 後方互換ラッパー IpaScraper.parseHtml の動作も検証（相対パスが絶対URLへ変換されること）
 const ipaCompatItems = IpaScraper.parseHtml(ipaHtml, '試験情報');
-if (ipaCompatItems.length !== 1 || ipaCompatItems[0].title !== '基本情報技術者試験の案内') {
+if (ipaCompatItems.length !== 1 ||
+    ipaCompatItems[0].title !== '基本情報技術者試験の案内' ||
+    ipaCompatItems[0].url !== 'https://www.ipa.go.jp/shiken/fe.html') {
   throw new Error('IpaScraper compatibility wrapper failed');
 }
 
