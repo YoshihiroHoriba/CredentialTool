@@ -31,8 +31,9 @@ const IpaScraper = {
    * @return {Array<Object>}
    */
   parseHtml(html, targetCategory = '') {
+    // 相対パスを絶対URLへ解決するために Config.js の IPA ベースURL（url）も引き継ぐ
     return Scrapers.parseIpa(html, {
-      name: CONFIG.TARGET_SITES[0].name,
+      ...CONFIG.TARGET_SITES[0],
       category: targetCategory
     });
   }
