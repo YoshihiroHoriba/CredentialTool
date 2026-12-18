@@ -15,6 +15,14 @@
 
 - [IPA独立行政法人情報処理推進機構の新着情報](https://www.ipa.go.jp/news/index.html?=exam)
   - fromを「IPA(情報処理推進機構)の最新情報より」とする
+  - タイトルに以下のキーワードを含む場合Slackに投稿しない
+    - メンテナンス
+    - 合格発表スケジュール
+    - 合格証書
+    - 合格者受験番号一覧
+    - アンケート結果
+    - 障害発生
+    - アクセス集中
 - [AWS Training and Certification ブログ（日本語）](https://aws.amazon.com/jp/blogs/news/category/aws-training-and-certification/)
   - fromを「AWS Training and Certification ブログ（日本語）より」とする
   - タイトルに「AWS 認定」または「AWS Certified」の表記があるもののみSlackに投稿する
@@ -30,12 +38,14 @@
   - fromを「Oracle認定資格のニュースより」とする
 - [LinuC ニュース・トピックス一覧](https://linuc.org/news/)
   - fromを「LinuC ニュース・トピックス一覧より」とする
+  - タイトルに「認定資格」を含むもののみSlackに投稿する
 - [LPI 公式ブログ・記事一覧（日本語）](https://www.lpi.org/ja/articles/region/japan-ja/)
   - fromを「LPI 公式ブログ・記事一覧（日本語）より」とする
 - [Learn with Cisco - Cisco Blogs](https://blogs.cisco.com/learning/feed)
   - fromを「Learn with Cisco - Cisco Blogsより」とする
 - [CompTIA プレスリリース（日本語公式）](https://www.comptia.org/ja-jp/about-us/news/press-releases/)
   - fromを「CompTIA プレスリリース（日本語公式）より」とする
+  - タイトルに「認定資格」を含む記事のみSlackに投稿する
 - [CLOUD NATIVE COMPUTING FOUNDATION - Announcements](https://www.cncf.io/announcements/)
   - fromを「CLOUD NATIVE COMPUTING FOUNDATION - Announcements より」とする
 - [Cirtify お知らせ一覧](https://www.sikaku.gr.jp/sys/post?category%5B0%5D=1&category%5B1%5D=3)
