@@ -4,6 +4,20 @@
  */
 
 /**
+ * IPA のタイトルから除外するキーワード一覧
+ * docs/01_overview.md に基づき、運用告知や合格発表関連のノイズを除外する
+ */
+const IPA_EXCLUDE_KEYWORDS = [
+  'メンテナンス',
+  '合格発表スケジュール',
+  '合格証書',
+  '合格者受験番号一覧',
+  'アンケート結果',
+  '障害発生',
+  'アクセス集中'
+];
+
+/**
  * 情報取得元サイトの定義
  * docs/01_overview.md の最新仕様に基づく設定
  */
@@ -14,7 +28,8 @@ const TARGET_SITES = [
     from: 'IPA(情報処理推進機構)の最新情報より',
     // クエリパラメータ (?=exam) はクライアント側JSフィルタ用のため、実HTML取得元にはベースURLを指定する
     url: 'https://www.ipa.go.jp/news/index.html',
-    category: '試験情報' // ?=exam に相当するカテゴリでプログラム側で絞り込む
+    category: '試験情報', // ?=exam に相当するカテゴリでプログラム側で絞り込む
+    titleFilter: (title) => !IPA_EXCLUDE_KEYWORDS.some(keyword => title.includes(keyword))
   },
   {
     id: 'aws_blog',
@@ -59,7 +74,9 @@ const TARGET_SITES = [
     from: 'LinuC ニュース・トピックス一覧より',
     url: 'https://linuc.org/news/',
     // 全期間（1000件以上）が1ページに掲載されているため最新件数に制限
-    maxItems: 30
+    maxItems: 30,
+    // タイトルに「認定資格」を含むもののみSlackに投稿する
+    titleFilter: (title) => title.includes('認定資格')
   },
   {
     id: 'lpi_articles',
@@ -81,7 +98,9 @@ const TARGET_SITES = [
     from: 'CompTIA プレスリリース（日本語公式）より',
     url: 'https://www.comptia.org/ja-jp/about-us/news/press-releases/',
     // 全期間のプレスリリース（100件以上）が1ページに掲載されているため最新件数に制限
-    maxItems: 30
+    maxItems: 30,
+    // タイトルに「認定資格」を含む記事のみSlackに投稿する
+    titleFilter: (title) => title.includes('認定資格')
   },
   {
     id: 'cncf_announcements',

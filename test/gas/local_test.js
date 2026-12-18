@@ -27,7 +27,7 @@ if (TARGET_SITES.length !== 12) {
   throw new Error(`Expected 12 target sites in Config.js, got ${TARGET_SITES.length}`);
 }
 
-console.log('--- 1. IPA Parser Test ---');
+console.log('--- 1. IPA Parser & Exclude Keyword Filter Test ---');
 const ipaHtml = `
 <ul class="news-list">
   <li class="news-list__item" data-search="exam">
@@ -39,17 +39,39 @@ const ipaHtml = `
       <p class="news-list__ttl">基本情報技術者試験の案内</p>
     </a>
   </li>
+  <li class="news-list__item" data-search="exam">
+    <a href="/shiken/maint.html" class="news-list__inner">
+      <ul class="news-list__data-box">
+        <li class="news-list__label">試験情報</li>
+        <li class="news-list__date">2026年11月21日</li>
+      </ul>
+      <p class="news-list__ttl">システムメンテナンスのお知らせ</p>
+    </a>
+  </li>
+  <li class="news-list__item" data-search="exam">
+    <a href="/shiken/pass.html" class="news-list__inner">
+      <ul class="news-list__data-box">
+        <li class="news-list__label">試験情報</li>
+        <li class="news-list__date">2026年11月22日</li>
+      </ul>
+      <p class="news-list__ttl">合格者受験番号一覧を掲載しました</p>
+    </a>
+  </li>
 </ul>
 `;
 const ipaSite = TARGET_SITES.find(s => s.id === 'ipa');
-const ipaItems = Scrapers.parseIpa(ipaHtml, ipaSite).map(it => ({ ...it, from: ipaSite.from }));
-console.log('IPA Items:', ipaItems.length);
+let ipaItems = Scrapers.parseIpa(ipaHtml, ipaSite);
+if (ipaSite.titleFilter) {
+  ipaItems = ipaItems.filter(it => ipaSite.titleFilter(it.title));
+}
+ipaItems = ipaItems.map(it => ({ ...it, from: ipaSite.from }));
+console.log('IPA Items after filter:', ipaItems.length);
 if (ipaItems.length !== 1 || ipaItems[0].from !== 'IPA(情報処理推進機構)の最新情報より') {
-  throw new Error('IPA parser failed');
+  throw new Error('IPA parser or exclude keyword filter failed');
 }
 // 後方互換ラッパー IpaScraper.parseHtml の動作も検証（相対パスが絶対URLへ変換されること）
 const ipaCompatItems = IpaScraper.parseHtml(ipaHtml, '試験情報');
-if (ipaCompatItems.length !== 1 ||
+if (ipaCompatItems.length !== 3 ||
     ipaCompatItems[0].title !== '基本情報技術者試験の案内' ||
     ipaCompatItems[0].url !== 'https://www.ipa.go.jp/shiken/fe.html') {
   throw new Error('IpaScraper compatibility wrapper failed');
@@ -196,7 +218,7 @@ if (oracleItems.length !== 1 ||
   throw new Error('Oracle Google News RSS parser failed');
 }
 
-console.log('\n--- 7. LinuC News Parser Test ---');
+console.log('\n--- 7. LinuC News Parser & Title Filter Test ---');
 const linucHtml = `
 <section class="container app-news-index">
   <!-- <ul>
@@ -209,7 +231,7 @@ const linucHtml = `
     <li class="app-news-item">
       <span class="app-news-date">2026.11.24</span>
       <span class="app-news-body"><a href="https://linuc.org/study/samples/8727/" target="_blank">
-        Linux技術者認定試験 LinuCレベル２ 201試験に関するサンプル問題を追加しました。
+        Linux技術者認定資格 LinuCレベル２ 201試験に関するサンプル問題を追加しました。
       </a></span>
     </li>
     <li class="app-news-item">
@@ -222,13 +244,17 @@ const linucHtml = `
 </section>
 `;
 const linucSite = TARGET_SITES.find(s => s.id === 'linuc_news');
-const linucItems = Scrapers.parseLinuCNews(linucHtml, linucSite).map(it => ({ ...it, from: linucSite.from }));
-console.log('LinuC Items:', linucItems.length, '| First Date:', linucItems[0]?.date);
-if (linucItems.length !== 2 ||
+let linucItems = Scrapers.parseLinuCNews(linucHtml, linucSite);
+if (linucSite.titleFilter) {
+  linucItems = linucItems.filter(it => linucSite.titleFilter(it.title));
+}
+linucItems = linucItems.map(it => ({ ...it, from: linucSite.from }));
+console.log('LinuC Items after filter:', linucItems.length, '| First Date:', linucItems[0]?.date);
+if (linucItems.length !== 1 ||
     linucItems[0].from !== 'LinuC ニュース・トピックス一覧より' ||
     linucItems[0].date !== '2026年11月24日' ||
-    linucItems[1].url !== 'https://linuc.org/campaign/202610.html') {
-  throw new Error('LinuC News parser failed');
+    linucItems[0].url !== 'https://linuc.org/study/samples/8727/') {
+  throw new Error('LinuC News parser or filter failed');
 }
 
 console.log('\n--- 8. LPI Articles Parser Test ---');
@@ -281,12 +307,12 @@ if (ciscoItems.length !== 1 ||
   throw new Error('Cisco Learning RSS parser failed');
 }
 
-console.log('\n--- 10. CompTIA Press Releases Parser Test ---');
+console.log('\n--- 10. CompTIA Press Releases Parser & Title Filter Test ---');
 const comptiaHtml = `
 <article>
   <div class="pt-4 content-area" data-automation-id="content-page-main-content-area">
     <div class="RichTextBlock">
-      <h4><a href="https://www.comptia.org/ja-jp/about-us/news/press-releases/sample-1/" tabindex="-1">CompTIA DataSys+ V2 発表</a></h4>
+      <h4><a href="https://www.comptia.org/ja-jp/about-us/news/press-releases/sample-1/" tabindex="-1">CompTIA DataSys+ 認定資格 V2 発表</a></h4>
       <p>2026年10月13日</p>
       <h4><a href="/ja-jp/about-us/news/press-releases/sample-2/" tabindex="-1">CompTIAの分析レポート</a></h4>
       <p>2026年10月2日</p>
@@ -295,13 +321,17 @@ const comptiaHtml = `
 </article>
 `;
 const comptiaSite = TARGET_SITES.find(s => s.id === 'comptia_press');
-const comptiaItems = Scrapers.parseCompTiaPressReleases(comptiaHtml, comptiaSite).map(it => ({ ...it, from: comptiaSite.from }));
-console.log('CompTIA Items:', comptiaItems.length, '| First Date:', comptiaItems[0]?.date);
-if (comptiaItems.length !== 2 ||
+let comptiaItems = Scrapers.parseCompTiaPressReleases(comptiaHtml, comptiaSite);
+if (comptiaSite.titleFilter) {
+  comptiaItems = comptiaItems.filter(it => comptiaSite.titleFilter(it.title));
+}
+comptiaItems = comptiaItems.map(it => ({ ...it, from: comptiaSite.from }));
+console.log('CompTIA Items after filter:', comptiaItems.length, '| First Date:', comptiaItems[0]?.date);
+if (comptiaItems.length !== 1 ||
     comptiaItems[0].from !== 'CompTIA プレスリリース（日本語公式）より' ||
     comptiaItems[0].date !== '2026年10月13日' ||
-    comptiaItems[1].url !== 'https://www.comptia.org/ja-jp/about-us/news/press-releases/sample-2/') {
-  throw new Error('CompTIA Press Releases parser failed');
+    comptiaItems[0].url !== 'https://www.comptia.org/ja-jp/about-us/news/press-releases/sample-1/') {
+  throw new Error('CompTIA Press Releases parser or filter failed');
 }
 
 console.log('\n--- 11. CNCF Announcements Parser Test ---');
