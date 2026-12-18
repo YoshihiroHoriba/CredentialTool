@@ -23,8 +23,8 @@ global.StateService = StateService;
 `);
 
 console.log('--- 0. Config TARGET_SITES Check ---');
-if (TARGET_SITES.length !== 10) {
-  throw new Error(`Expected 10 target sites in Config.js, got ${TARGET_SITES.length}`);
+if (TARGET_SITES.length !== 12) {
+  throw new Error(`Expected 12 target sites in Config.js, got ${TARGET_SITES.length}`);
 }
 
 console.log('--- 1. IPA Parser & Exclude Keyword Filter Test ---');
@@ -257,7 +257,57 @@ if (linucItems.length !== 1 ||
   throw new Error('LinuC News parser or filter failed');
 }
 
-console.log('\n--- 8. CompTIA Press Releases Parser & Title Filter Test ---');
+console.log('\n--- 8. LPI Articles Parser Test ---');
+const lpiHtml = `
+<div class="blog-list">
+  <div class="item d-md-flex">
+    <div class="image"><a href="https://www.lpi.org/ja/articles/sample-1/" class="img-bg"></a></div>
+    <div class="text">
+      <h3><a href="https://www.lpi.org/ja/articles/sample-1/">LPIの「Security Essentials」がISVマップに掲載</a></h3>
+      <div class="post-excerpt page-body">
+        <p>Linux Professional Institute（LPI）が提供する認定 &#8230; <a href="https://www.lpi.org/ja/articles/sample-1/" class="button-link">Read more</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+`;
+const lpiSite = TARGET_SITES.find(s => s.id === 'lpi_articles');
+const lpiItems = Scrapers.parseLpiArticles(lpiHtml, lpiSite).map(it => ({ ...it, from: lpiSite.from }));
+console.log('LPI Items:', lpiItems.length, '| Desc:', lpiItems[0]?.description);
+if (lpiItems.length !== 1 ||
+    lpiItems[0].from !== 'LPI 公式ブログ・記事一覧（日本語）より' ||
+    lpiItems[0].title !== 'LPIの「Security Essentials」がISVマップに掲載' ||
+    lpiItems[0].description.includes('Read more') ||
+    !lpiItems[0].description.includes('…')) {
+  throw new Error('LPI Articles parser failed');
+}
+
+console.log('\n--- 9. Learn with Cisco - Cisco Blogs RSS Parser Test ---');
+const ciscoXml = `
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <item>
+      <title>Your Year-End Guide to Cisco U. Learning Deals</title>
+      <link>https://blogs.cisco.com/learning/learning-deals-2026/</link>
+      <pubDate>Sat, 21 Nov 2026 00:16:36 +0000</pubDate>
+      <description><![CDATA[Cisco U. Learning Deals offer significant year-end savings on various Cisco learning products.]]></description>
+    </item>
+  </channel>
+</rss>
+`;
+const ciscoSite = TARGET_SITES.find(s => s.id === 'cisco_learning');
+const ciscoItems = Scrapers.parseCiscoLearningRss(ciscoXml, ciscoSite).map(it => ({ ...it, from: ciscoSite.from }));
+console.log('Cisco RSS Items:', ciscoItems.length, '| Date:', ciscoItems[0]?.date);
+if (ciscoItems.length !== 1 ||
+    ciscoItems[0].from !== 'Learn with Cisco - Cisco Blogsより' ||
+    ciscoItems[0].date !== '2026年11月21日' ||
+    !ciscoItems[0].description.includes('Cisco U. Learning Deals') ||
+    ciscoItems[0].url !== 'https://blogs.cisco.com/learning/learning-deals-2026/') {
+  throw new Error('Cisco Learning RSS parser failed');
+}
+
+console.log('\n--- 10. CompTIA Press Releases Parser & Title Filter Test ---');
 const comptiaHtml = `
 <article>
   <div class="pt-4 content-area" data-automation-id="content-page-main-content-area">
@@ -284,7 +334,7 @@ if (comptiaItems.length !== 1 ||
   throw new Error('CompTIA Press Releases parser or filter failed');
 }
 
-console.log('\n--- 9. CNCF Announcements Parser Test ---');
+console.log('\n--- 11. CNCF Announcements Parser Test ---');
 const cncfHtml = `
 <div class="post-archive__item">
   <div class="post-archive__text-wrapper">

@@ -39,6 +39,10 @@
 - [LinuC ニュース・トピックス一覧](https://linuc.org/news/)
   - fromを「LinuC ニュース・トピックス一覧より」とする
   - タイトルに「認定資格」を含むもののみSlackに投稿する
+- [LPI 公式ブログ・記事一覧（日本語）](https://www.lpi.org/ja/articles/region/japan-ja/)
+  - fromを「LPI 公式ブログ・記事一覧（日本語）より」とする
+- [Learn with Cisco - Cisco Blogs](https://blogs.cisco.com/learning/feed)
+  - fromを「Learn with Cisco - Cisco Blogsより」とする
 - [CompTIA プレスリリース（日本語公式）](https://www.comptia.org/ja-jp/about-us/news/press-releases/)
   - fromを「CompTIA プレスリリース（日本語公式）より」とする
   - タイトルに「認定資格」を含む記事のみSlackに投稿する

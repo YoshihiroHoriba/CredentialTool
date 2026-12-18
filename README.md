@@ -4,7 +4,7 @@
 
 ## 主な機能
 
-- **複数サイトの一括巡回（計10サイト）**: 公式サイトの HTML・JSON・RSS フィードから新着情報（日付・タイトル・説明・URL）を抽出
+- **複数サイトの一括巡回（計12サイト）**: 公式サイトの HTML・JSON・RSS フィードから新着情報（日付・タイトル・説明・URL）を抽出
 - **条件フィルタリング・書式整形**: サイトごとのタイトル/カテゴリ条件による絞り込み、および日付表記の `YYYY年M月D日` 統一
 - **Slack 通知（引用スタイル）**: 未連携の新着情報のみを指定フォーマットで周知用チャンネルへ投稿
 - **重複投稿・古い記事の投稿防止**: `PropertiesService`（`StateService`）にサイト別のプロパティ（`POSTED_NEWS_KEYS_<siteId>`、1サイトあたり最大50件・9KB制限内）で投稿済みキーを保持し、さらに過去7日より古い記事は未記録であっても投稿対象から除外（日付不明の記事は除く）
@@ -20,7 +20,7 @@
 - **Google Sheets プラグイン (`antigravity-plugins-official/plugin/gsheets`)**:
   - 対象資格一覧のスプレッドシートはアクセス権限が管理されているため、AIエージェントから直接スプレッドシートの参照や同期・更新を行うには、Antigravity の **Google Sheets プラグイン** を追加し、対象シートへのアクセス権を持つ Google アカウントでサインイン（連携）する必要があります。
 
-## 対象の情報取得元（計10サイト）
+## 対象の情報取得元（計12サイト）
 
 1. IPA 独立行政法人情報処理推進機構（新着情報）
 2. AWS Training and Certification ブログ（日本語）
@@ -29,9 +29,11 @@
 5. The Skills Hub Blog（Microsoft Community Hub）
 6. Oracle認定資格ニュース from Googleニュース
 7. LinuC ニュース・トピックス一覧
-8. CompTIA プレスリリース（日本語公式）
-9. CLOUD NATIVE COMPUTING FOUNDATION - Announcements
-10. Cirtify お知らせ一覧
+8. LPI 公式ブログ・記事一覧（日本語）
+9. Learn with Cisco - Cisco Blogs
+10. CompTIA プレスリリース（日本語公式）
+11. CLOUD NATIVE COMPUTING FOUNDATION - Announcements
+12. Cirtify お知らせ一覧
 
 ※ 各サイトの URL・`from` 文言・抽出フィルタ条件の詳細は [docs/01_overview.md](docs/01_overview.md) を参照してください。
 

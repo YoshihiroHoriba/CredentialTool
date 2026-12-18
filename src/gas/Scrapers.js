@@ -74,6 +74,12 @@ const Scrapers = {
         case 'linuc_news':
           items = this.parseLinuCNews(res.content, site);
           break;
+        case 'lpi_articles':
+          items = this.parseLpiArticles(res.content, site);
+          break;
+        case 'cisco_learning':
+          items = this.parseCiscoLearningRss(res.content, site);
+          break;
         case 'comptia_press':
           items = this.parseCompTiaPressReleases(res.content, site);
           break;
@@ -502,6 +508,13 @@ const Scrapers = {
   },
 
   /**
+   * 9. Learn with Cisco - Cisco Blogs（RSS）のパース
+   */
+  parseCiscoLearningRss(xml, site) {
+    return this._parseRssItems(xml, site, { includeDescription: true });
+  },
+
+  /**
    * RSS 2.0 フィード共通パーサー
    * @private
    * @param {string} xml RSS XML文字列
@@ -595,7 +608,60 @@ const Scrapers = {
   },
 
   /**
-   * 8. CompTIA プレスリリース（日本語公式）のパース
+   * 8. LPI 公式ブログ・記事一覧（日本語）のパース
+   */
+  parseLpiArticles(html, site) {
+    const items = [];
+    const seenUrls = new Set();
+
+    // <div class="blog-list"> 配下の各記事ブロック（<div class="text">...</div>）を抽出
+    const textBlockRegex = /<div[^>]*class=["'][^"']*\btext\b[^"']*["'][^>]*>([\s\S]*?)(?=<div[^>]*class=["'][^"']*\bitem\b|<div[^>]*class=["'][^"']*(?:pagination|nav-links|pager)[^"']*["']|<\/article>|$)/gi;
+    let match;
+
+    while ((match = textBlockRegex.exec(html)) !== null) {
+      const block = match[1];
+
+      // タイトルとURL（<h3><a href="...">タイトル</a></h3>）
+      const h3Match = /<h3[^>]*>[\s\S]*?<a\s+[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>[\s\S]*?<\/h3>/i.exec(block);
+      if (!h3Match) continue;
+
+      const link = this._resolveUrl(h3Match[1], site.url);
+      const title = this._cleanText(h3Match[2]);
+
+      if (!title || !link || seenUrls.has(link)) continue;
+      seenUrls.add(link);
+
+      // 日付（一覧に<time>要素が存在する場合のみ抽出）
+      let date = '';
+      const timeMatch = /<time[^>]*datetime=["']([^"']+)["'][^>]*>([\s\S]*?)<\/time>/i.exec(block) ||
+                        /<time[^>]*>([\s\S]*?)<\/time>/i.exec(block);
+      if (timeMatch) {
+        const dt = timeMatch[1] || '';
+        date = this._formatIsoDate(dt) || this._cleanText(timeMatch[2] || timeMatch[1]);
+      }
+
+      // 説明（post-excerpt 内の本文抜粋。「Read more」リンクは除外）
+      let description = '';
+      const excerptMatch = /<div[^>]*class=["'][^"']*post-excerpt[^"']*["'][^>]*>([\s\S]*?)<\/div>/i.exec(block);
+      if (excerptMatch) {
+        const cleanedExcerpt = excerptMatch[1].replace(/<a[^>]*class=["'][^"']*button-link[^"']*["'][^>]*>[\s\S]*?<\/a>/gi, '');
+        description = this._cleanText(cleanedExcerpt).slice(0, 250);
+      }
+
+      items.push({
+        date: date,
+        title: title,
+        description: description,
+        url: link,
+        siteName: site.name
+      });
+    }
+
+    return items;
+  },
+
+  /**
+   * 10. CompTIA プレスリリース（日本語公式）のパース
    */
   parseCompTiaPressReleases(html, site) {
     const items = [];

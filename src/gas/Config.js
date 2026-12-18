@@ -79,6 +79,20 @@ const TARGET_SITES = [
     titleFilter: (title) => title.includes('認定資格')
   },
   {
+    id: 'lpi_articles',
+    name: 'LPI 公式ブログ・記事一覧（日本語）',
+    from: 'LPI 公式ブログ・記事一覧（日本語）より',
+    url: 'https://www.lpi.org/ja/articles/region/japan-ja/',
+    // カスタムUser-Agentでは403になるためGAS標準のUser-Agentを使用
+    useDefaultUserAgent: true
+  },
+  {
+    id: 'cisco_learning',
+    name: 'Learn with Cisco - Cisco Blogs',
+    from: 'Learn with Cisco - Cisco Blogsより',
+    url: 'https://blogs.cisco.com/learning/feed'
+  },
+  {
     id: 'comptia_press',
     name: 'CompTIA プレスリリース（日本語公式）',
     from: 'CompTIA プレスリリース（日本語公式）より',
